@@ -2,33 +2,76 @@
 
 Aplicación personal autoalojada que reúne oportunidades de tecnología, permite explorar empresas, comparar avisos con un CV y consultar referencias de ingresos. Incluye conectores para portales y proyectos freelance, SQLite y análisis bajo demanda con un servidor Ollama configurable.
 
-## Empezar
+## Instalación paso a paso
 
-Necesitás Docker y Docker Compose. Cloná este repositorio y ejecutá:
+### 1. Preparar el equipo
+
+Instalá [Git](https://git-scm.com/install/) y [Docker con Compose](https://docs.docker.com/compose/install/). En Windows y macOS podés usar Docker Desktop; en Linux también podés instalar Docker Engine y el complemento Compose. Abrí Docker Desktop si corresponde, o comprobá que el servicio Docker esté iniciado.
+
+En una terminal verificá:
+
+```bash
+git --version
+docker --version
+docker compose version
+docker info
+```
+
+Si `docker info` falla, revisá que Docker esté iniciado y que tu usuario tenga permiso para usarlo. Hace falta conexión a Internet para descargar imágenes y consultar fuentes. Para los análisis también necesitás espacio y memoria para un modelo local; su consumo depende del modelo elegido.
+
+### 2. Clonar y encender
 
 ```bash
 git clone https://github.com/leonmsaia/agency-job-hunter.git
 cd agency-job-hunter
 docker compose up -d --build
+docker compose ps
 ```
 
-Abrí **http://localhost:8080**. Al iniciar se crea una base vacía y un volumen persistente. En **Configuración** seleccioná las fuentes que querés usar y configurá el endpoint y el modelo de Ollama. La aplicación no inicia un modelo por sí misma.
+Abrí **http://localhost:8080** en el mismo equipo. El servicio debe figurar en ejecución. Al iniciar se crean una base vacía y un volumen persistente; no se copian avisos, CV ni credenciales de otras instalaciones. Si el repositorio es privado necesitás acceso autorizado para clonarlo.
 
-Para reunir avisos ejecutá una pasada manual:
+El puerto local puede cambiarse, por ejemplo `JOB_HUNTER_PORT=9090 docker compose up -d` en macOS/Linux; en PowerShell usá `$env:JOB_HUNTER_PORT=9090` antes de `docker compose up -d`. Abrí luego `http://localhost:9090`.
+
+### 3. Elegir fuentes y traer avisos
+
+1. Entrá a **Configuración** y elegí qué fuentes activar. Ajustá los tableros Ashby y las búsquedas si querés.
+2. Guardá los cambios y, en la terminal abierta dentro de la carpeta del proyecto, ejecutá:
+
+   ```bash
+   docker compose exec job-hunter ./collect.sh
+   ```
+
+3. Esperá a que termine y actualizá la página de oportunidades. La primera pasada puede demorar; cada fuente informa resultados o errores en la salida. Algunas pueden no devolver avisos o fallar de manera independiente.
+
+Freelancer está deshabilitado al principio; requiere un token propio y la clave local descriptos en [Fuentes](#fuentes). Esta pasada es manual: consultá [Operación](#operación) para programarla.
+
+### 4. Configurar un modelo local
+
+El modelo es opcional para listar avisos, pero necesario para analizar CV y empresas. Una forma de ejecutarlo sin instalar Ollama en el equipo es agregar su contenedor a la misma red privada de Compose:
 
 ```bash
-docker compose exec job-hunter ./collect.sh
+docker compose -f compose.yaml -f compose.local-ai.yaml up -d
+docker compose -f compose.yaml -f compose.local-ai.yaml exec ollama ollama pull qwen3.5:4b
 ```
 
-La primera pasada puede demorar. El dashboard muestra los registros encontrados; las fuentes pueden fallar de forma independiente. Para actualizar las referencias salariales, usá el botón de actualización en **Ingresos y cotizaciones**.
+La descarga puede tardar y ocupar varios gigabytes. Este ejemplo usa CPU; la velocidad y los recursos dependen del equipo. Para aceleración por GPU consultá la [guía oficial de Ollama para Docker](https://docs.ollama.com/docker). El volumen `ollama-data` conserva el modelo. Si el modelo elegido no es compatible con tu equipo, elegí otro instalado que pueda generar JSON y escribí exactamente su nombre en Configuración.
 
-Para cambiar el puerto local, por ejemplo:
+En **Configuración → Modelo de análisis** cargá:
 
-```bash
-JOB_HUNTER_PORT=9090 docker compose up -d
-```
+- Endpoint: `http://ollama:11434/api/generate`
+- Modelo: `qwen3.5:4b` o el nombre exacto del modelo que descargaste.
+- Clave: dejala vacía para esta instalación local de Ollama.
 
-La aplicación escucha únicamente en `127.0.0.1` del equipo anfitrión. No tiene usuarios ni contraseñas, y utiliza HTTP local: cualquier persona con acceso al navegador o al puerto puede consultar y modificar los datos. No la publiques en Internet ni la abras a una red compartida sin agregar autenticación, HTTPS y controles adecuados. El servidor de desarrollo incluido no está pensado para operar como servicio público.
+Guardá. El servicio Ollama de este ejemplo no publica ningún puerto al equipo anfitrión; Job Hunter lo alcanza por la red interna de Compose. Si ya tenés Ollama en otro servidor, omití estos comandos y usá su endpoint accesible desde el contenedor. Para administrar ambos servicios con el archivo opcional, usá siempre los dos `-f` del ejemplo; detenerlos no elimina sus volúmenes.
+
+### 5. Cargar el CV y probar
+
+1. Abrí **Perfil y match**, pegá el CV en Markdown o seleccioná el archivo y elegí **Guardar CV**.
+2. Volvé a **Oportunidades**, elegí un aviso y pulsá **Analizar**. Si no hay suficiente contexto, pegá la descripción y los requisitos del aviso antes de iniciar el análisis.
+3. Esperá el resultado y contrastá sus conclusiones con el aviso. También podés usar **Empresas** para analizar sus publicaciones.
+4. En **Ingresos y cotizaciones**, actualizá la encuesta para generar las referencias salariales disponibles.
+
+La aplicación escucha únicamente en `127.0.0.1` del equipo anfitrión. No tiene usuarios ni contraseñas, y utiliza HTTP local: cualquier persona con acceso al navegador o al puerto puede consultar y modificar los datos. No la publiques en Internet ni la abras a una red compartida sin agregar autenticación, HTTPS y controles adecuados. El servidor incluido no está pensado para operar como servicio público.
 
 ## Qué ofrece
 
@@ -72,6 +115,14 @@ docker compose stop
 
 La recolección **no se programa automáticamente**. Para automatizarla, ejecutá `docker compose exec -T job-hunter ./collect.sh` desde el programador del equipo con el directorio del proyecto como directorio de trabajo. Ajustá frecuencia y permisos a las condiciones de cada fuente. `flock` evita pasadas simultáneas. Consultá los logs de cada pasada; el resultado global del script no resume necesariamente todos los fallos parciales.
 
+## Problemas frecuentes
+
+- **No abre la página:** ejecutá `docker compose ps` y `docker compose logs --tail=100 job-hunter`. Comprobá que el puerto no esté ocupado y que Docker esté iniciado.
+- **No aparecen ofertas:** ejecutá una recolección, revisá los mensajes de cada fuente y verificá qué fuentes están habilitadas. La base inicial está vacía.
+- **No conecta con Ollama:** comprobá que el servicio y el modelo estén disponibles. Con el ejemplo de contenedor usá `http://ollama:11434/api/generate`, no `localhost`, y revisá `docker compose -f compose.yaml -f compose.local-ai.yaml logs --tail=100 ollama`.
+- **El análisis tarda o devuelve un formato inválido:** esperá a que el modelo cargue; probá un modelo compatible con tus recursos que produzca JSON válido y verificá la conectividad. La IA puede equivocarse.
+- **Sin referencias salariales:** actualizá la encuesta desde la sección de ingresos. El formato o la disponibilidad de la fuente pueden cambiar.
+
 ## Persistencia y respaldos
 
 El volumen Docker `job-data` contiene `jobs.sqlite3` (avisos y contexto), `private.sqlite3` (CV, resultados y notas), `freelancer.sqlite3` (caché cifrada), configuración, claves, exportaciones y el agregado salarial. Una reinstalación de contenedor conserva el volumen; eliminarlo borra los datos.
@@ -82,4 +133,8 @@ Antes de respaldar, detené la aplicación y cualquier recolección activa para 
 
 `app.py` sirve el dashboard y las vistas de perfil, empresas, ingresos y configuración bajo un mismo origen. `dashboard.py` y `private.py` implementan las rutas; los recolectores alimentan SQLite; `settings.py` gestiona preferencias y credenciales; `companies.py` agrupa nombres; `sysarmy_data.py` genera los agregados. La imagen incluye Python y `cryptography`; no monta librerías del host. La configuración y los datos residen en `/data` dentro del contenedor.
 
-No hay todavía una suite completa, CI, migraciones, detección fiable de avisos cerrados ni deduplicación entre fuentes. La encuesta implementada corresponde a una edición específica y no cambia automáticamente a la siguiente. El repositorio no declara aún una licencia de código.
+No hay todavía una suite completa, CI, migraciones, detección fiable de avisos cerrados ni deduplicación entre fuentes. La encuesta implementada corresponde a una edición específica y no cambia automáticamente a la siguiente.
+
+## Licencia
+
+El código y la documentación propios se distribuyen bajo la [licencia MIT](LICENSE). Los modelos, dependencias, ofertas y datos de terceros mantienen sus propias licencias y condiciones.

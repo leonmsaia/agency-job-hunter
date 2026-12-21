@@ -1,0 +1,9 @@
+# Complemento opcional para ejecutar Ollama en la red interna de Compose.
+services:
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama-data:/root/.ollama
+    restart: unless-stopped
+volumes:
+  ollama-data:
