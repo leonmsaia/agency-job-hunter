@@ -8,10 +8,12 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 class Model(BaseHTTPRequestHandler):
  def do_POST(self):
   size=int(self.headers['Content-Length']);body=json.loads(self.rfile.read(size));prompt=body['prompt']
-  if 'documentos de candidatura' in prompt:
-   result={'idioma':'en','cv':'Experienced Python developer','carta':'Dear hiring team, I am interested.','email':'Subject: Application\nHello, please find my CV.'}
-  else:result={'resumen':'Compatible','evidencia_cv':['Python'],'requisitos_conocidos':['Python'],'desconocido':[],'confianza':'media','recomendacion':'Revisar'}
-  data=json.dumps({'response':json.dumps(result)}).encode();self.send_response(200);self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
+  if 'Detectá el idioma predominante' in prompt:raw='EN'
+  elif 'DOCUMENTO: redactá solamente el CV' in prompt:raw='Experienced Python developer'
+  elif 'DOCUMENTO: redactá solamente una carta' in prompt:raw='Dear hiring team, I am interested.'
+  elif 'DOCUMENTO: redactá solamente un correo' in prompt:raw='Subject: Application\nHello, please find my CV.'
+  else:raw=json.dumps({'resumen':'Compatible','evidencia_cv':['Python'],'requisitos_conocidos':['Python'],'desconocido':[],'confianza':'media','recomendacion':'Revisar'})
+  data=json.dumps({'response':raw}).encode();self.send_response(200);self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
  def log_message(self,*a):pass
 
 class ApplicationTest(unittest.TestCase):
@@ -37,7 +39,7 @@ class ApplicationTest(unittest.TestCase):
   self.assertEqual(self.request('/api/application',{**base,'match_token':'fake'})[0],400)
   self.assertEqual(self.request('/api/profile',{'cv':'# Candidate\nPython developer with relevant experience.'})[0],200)
   status,match=self.request('/api/match',base);self.assertEqual(status,200)
-  status,result=self.request('/api/application',{**base,'match_token':match['match_token']});self.assertEqual(status,200);self.assertEqual(result['idioma'],'en');self.assertIn('Python',result['cv']);self.assertIn('Subject:',result['email'])
+  status,result=self.request('/api/application',{**base,'match_token':match['match_token']});self.assertEqual(status,200);self.assertEqual(result['idioma'],'en');self.assertIn('Python',result['cv']);self.assertIn('Subject:',result['email']);status,detected=self.request('/api/application',{**base,'language':'auto','match_token':match['match_token']});self.assertEqual(status,200);self.assertEqual(detected['idioma'],'en')
   self.assertEqual(self.request('/api/application',{**base,'description':description+' changed','match_token':match['match_token']})[0],400)
   self.request('/api/profile',{'cv':'# Candidate\nChanged profile'})
   self.assertEqual(self.request('/api/application',{**base,'match_token':match['match_token']})[0],400)
