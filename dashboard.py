@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 DB = Path(os.environ.get('JOB_HUNTER_DATA','./data')).resolve() / 'jobs.sqlite3'
-HTML = render_navigation((ROOT / 'dashboard.html').read_bytes())
+HTML = render_navigation((ROOT / 'dashboard.html').read_bytes()).replace(b'</body>', b'<script>'+ (ROOT / 'application_ui.js').read_bytes() + b'</script></body>')
 
 # RSS público de WWR: caché sólo en memoria; nunca se escriben avisos en disco.
 WWR_URLS = (

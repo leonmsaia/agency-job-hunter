@@ -68,7 +68,7 @@ Guardá. El servicio Ollama de este ejemplo no publica ningún puerto al equipo 
 
 1. Abrí **Perfil y match**, pegá el CV en Markdown o seleccioná el archivo y elegí **Guardar CV**.
 2. Volvé a **Oportunidades**, elegí un aviso y pulsá **Analizar**. Si no hay suficiente contexto, pegá la descripción y los requisitos del aviso antes de iniciar el análisis.
-3. Esperá el resultado y contrastá sus conclusiones con el aviso. También podés usar **Empresas** para analizar sus publicaciones.
+3. Esperá el resultado y contrastá sus conclusiones con el aviso. Para preparar la candidatura, elegí el idioma, pulsá **Generar documentos**, revisá y editá los borradores y descargá cada archivo de texto. El formato simple ayuda a su lectura por ATS, pero no garantiza resultados. Si modificás el CV o el contexto, analizá otra vez. También podés usar **Empresas** para analizar sus publicaciones.
 4. En **Ingresos y cotizaciones**, actualizá la encuesta para generar las referencias salariales disponibles.
 
 La aplicación escucha únicamente en `127.0.0.1` del equipo anfitrión. No tiene usuarios ni contraseñas, y utiliza HTTP local: cualquier persona con acceso al navegador o al puerto puede consultar y modificar los datos. No la publiques en Internet ni la abras a una red compartida sin agregar autenticación, HTTPS y controles adecuados. El servidor incluido no está pensado para operar como servicio público.
@@ -76,7 +76,7 @@ La aplicación escucha únicamente en `127.0.0.1` del equipo anfitrión. No tien
 ## Qué ofrece
 
 - Búsqueda, filtros y paginación de avisos de tecnología, con enlaces a la fuente original y contexto cuando está disponible.
-- CV en Markdown y comparación bajo demanda con Ollama. El CV y la descripción se envían al endpoint que configures: elegí un servicio confiable.
+- CV en Markdown y comparación bajo demanda con Ollama. Después del análisis podés generar, revisar, editar y descargar un CV en texto simple, una carta y un correo adaptados a la oportunidad. El idioma se detecta a partir del anuncio y también podés elegir español o inglés. El CV y la descripción se envían al endpoint que configures: elegí un servicio confiable.
 - Directorio de empresas detectadas en los avisos, con notas y sitios agregados manualmente. El modelo puede resumir sus publicaciones; no investiga en la web ni verifica asociaciones.
 - Referencias de la encuesta pública de Sysarmy y calculadora de proyectos. Son orientativas, no garantizan remuneraciones ni reemplazan una cotización profesional.
 - Panel para habilitar fuentes, configurar búsquedas y credenciales, y cambiar el endpoint y modelo LLM.
@@ -133,7 +133,7 @@ Antes de respaldar, detené la aplicación y cualquier recolección activa para 
 
 `app.py` sirve el dashboard y las vistas de perfil, empresas, ingresos y configuración bajo un mismo origen. `dashboard.py` y `private.py` implementan las rutas; los recolectores alimentan SQLite; `settings.py` gestiona preferencias y credenciales; `companies.py` agrupa nombres; `sysarmy_data.py` genera los agregados. La imagen incluye Python y `cryptography`; no monta librerías del host. La configuración y los datos residen en `/data` dentro del contenedor.
 
-No hay todavía una suite completa, CI, migraciones, detección fiable de avisos cerrados ni deduplicación entre fuentes. La encuesta implementada corresponde a una edición específica y no cambia automáticamente a la siguiente.
+Hay una prueba de integración local con modelo simulado (`python3 -m unittest discover -s tests -v`); todavía no hay una suite completa, CI, migraciones, detección fiable de avisos cerrados ni deduplicación entre fuentes. La encuesta implementada corresponde a una edición específica y no cambia automáticamente a la siguiente.
 
 ## Licencia
 

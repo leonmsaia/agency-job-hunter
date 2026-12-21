@@ -29,6 +29,7 @@ class Handler(dashboard.Handler):
  company_save=private.Handler.company_save
  company_analyze=private.Handler.company_analyze
  context=private.Handler.context
+ application=private.Handler.application
  match=private.Handler.match
  match_profiles=private.Handler.match_profiles
 
