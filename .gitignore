@@ -1,0 +1,22 @@
+# Datos y secretos locales
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.pem
+freelancer-token
+freelancer-key
+llm-key
+private-password
+settings.json
+settings.lock
+collect.lock
+collection.log
+report.csv
+report.md
+sysarmy_2026_1.json
+.settings-*
+__pycache__/
+*.py[cod]
+.env
+data/

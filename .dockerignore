@@ -1,0 +1,8 @@
+.git
+__pycache__
+data
+*.sqlite3*
+*.pem
+*-key
+*-token
+settings.json
